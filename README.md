@@ -1,36 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DENTFLOW: Dr. C. Marudhamani Dental Clinic website
 
-## Getting Started
+A frontend-only static website built with Next.js, Tailwind CSS and a Three.js 3D tooth hero.
+It has no server and no database. Appointment requests go straight from the browser to the clinic's
+Google Apps Script, which writes them to Google Sheets and sends the emails.
 
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+Browser ──POST──▶ Google Apps Script (clinic's Google account)
+                    ├─▶ Google Sheet "DENTFLOW – APPOINTMENT MANAGEMENT"
+                    └─▶ Gmail: clinic notification + patient emails
+Browser ──consent──▶ Google Analytics 4 / Tag Manager
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Run locally
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm install
+cp .env.example .env.local   # optional
+npm run dev                  # http://localhost:3000
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+When `NEXT_PUBLIC_APPOINTMENT_ENDPOINT` is empty, the booking form runs in **demo mode** in development.
+It returns reference `DF-DEMO-0000` and sends nothing.
 
-## Learn More
+## Build and deploy
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run build      # writes the static site to ./out
+npm run preview    # serves ./out locally to check it
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Upload the `out/` folder to any static host: Netlify, Vercel, Cloudflare Pages, GitHub Pages, or cPanel/Hostinger `public_html`.
+Set the environment variables in the host's build settings before building.
+`public/_headers` adds the security headers on Netlify and Cloudflare Pages.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Environment variables
 
-## Deploy on Vercel
+All variables are public build-time settings. See `.env.example`. The important ones:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Variable | Purpose |
+|---|---|
+| `NEXT_PUBLIC_SITE_URL` | Live domain, used for the canonical URLs, sitemap and structured data |
+| `NEXT_PUBLIC_APPOINTMENT_ENDPOINT` | Apps Script Web App URL (see `google-apps-script/README.md`) |
+| `NEXT_PUBLIC_GA_ID` | GA4 measurement ID (`G-XXXX`) |
+| `NEXT_PUBLIC_GTM_ID` | Optional Google Tag Manager container (`GTM-XXXX`), used instead of direct GA4 |
+| `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` | Search Console verification token |
+| `NEXT_PUBLIC_CLINIC_*` | Phone, WhatsApp, email, address and map link |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Analytics
+
+Google Analytics and Tag Manager load only after the visitor accepts the cookie banner.
+GA4 receives these events:
+
+- `appointment_form_start`
+- `appointment_submit`
+- `appointment_request` (on the success page; mark it as a **key event** in GA4)
+- `appointment_error`
+- `phone_click`
+- `whatsapp_click`
+- `email_click`
+- `directions_click`
+
+## Appointments setup
+
+Follow [`google-apps-script/README.md`](google-apps-script/README.md). It covers creating the sheet, deploying the script
+and how the reception team confirms, reschedules or cancels appointments from the sheet.
+
+## Before launch: confirm with the clinic
+
+- Street address, postcode and map coordinates (`src/lib/clinic.ts` and `CONFIG` in `Code.gs`)
+- Real clinic photos, doctor photos and logo (put them in `public/clinic/…`)
+- Facilities list. Items stay hidden until marked `confirmed: true`.
+- Real, consented testimonials only. The page shows a link to Google reviews until then.
+- The dentist must review every treatment page (`src/lib/treatments.ts`).
+- A legal review of the privacy policy and terms pages.

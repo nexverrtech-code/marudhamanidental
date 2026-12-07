@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local data (PGlite db, dev email outbox)
+.data/
+.env*.local
+.env
+!.env.example
